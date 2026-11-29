@@ -2,6 +2,9 @@
 
 # Claude Code Runtime Entry Point
 
+> **Hardware (owner 2026-11-29):** tools in this repo are designed for the machine's measured hardware; read `~/.claude/.memory/hardware-profile.md` (local machine file) before designing a tool, daemon, GL/browser process or parallel job (iGPU VRAM 512 MiB, NVIDIA dGPU must be able to sleep, TasksMax counts threads).
+
+
 Shared governance is imported from `AGENTS.md` and
 `.harness/contract.md`. Do not copy shared policy into this file.
 
