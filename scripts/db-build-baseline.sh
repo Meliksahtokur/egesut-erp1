@@ -91,7 +91,7 @@ trap 'exit 130' INT
 : "${LOCAL_LSP_URL:?LOCAL_LSP_URL missing — .env'i kontrol et}"
 : "${SB_MGMT_TOKEN:?SB_MGMT_TOKEN missing — .env'i kontrol et}"
 ENGINE_URL="${VAL_DB_URL:-$LOCAL_LSP_URL}"
-: "${SB_PROJECT_REF:=zqnexqbdfvbhlxzelzju}"
+: "${SB_PROJECT_REF:?SB_PROJECT_REF missing — .env dosyasını kontrol et}"
 
 say()  { printf '\033[1;34m▶ %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m⚠ %s\033[0m\n' "$*"; }

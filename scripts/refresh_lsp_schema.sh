@@ -27,8 +27,8 @@ if [[ -f "$ENV_FILE" ]]; then
   set +a
 fi
 
+: "${SB_PROJECT_REF:?SB_PROJECT_REF missing — .env dosyasını kontrol et}"
 : "${SB_MGMT_TOKEN:?SB_MGMT_TOKEN missing — .env'i kontrol et}"
-: "${SB_PROJECT_REF:=zqnexqbdfvbhlxzelzju}"
 : "${LOCAL_LSP_URL:?LOCAL_LSP_URL missing — .env'i kontrol et}"
 
 # Ayna kilidi (db-dry-run.sh ile ortak); dry-run kilidi tutarken çağırırsa atlanır.
