@@ -31,7 +31,7 @@ function kur(t, gercekBaseline) {
   sahte('pg_dump', '[[ -z "${PG_DUMP_SINYAL:-}" ]] || kill -"$PG_DUMP_SINYAL" "$PPID"\n[[ -z "${PG_DUMP_BOZUK:-}" ]]');
   sahte('curl', `while [[ $# -gt 0 ]]; do [[ "$1" == -o ]] && echo '-- pgtap' > "$2"; shift; done\necho '[{"v":"17.6"}]'`);
   fs.writeFileSync(path.join(kok, '.env'),
-    `LOCAL_LSP_URL=postgres://u:${SIR}@h:1/ayna\nVAL_DB_URL=postgres://postgres:${SIR}@h:2/postgres\nSB_MGMT_TOKEN=t\n`);
+    `LOCAL_LSP_URL=postgres://u:${SIR}@h:1/ayna\nVAL_DB_URL=postgres://postgres:${SIR}@h:2/postgres\nSB_MGMT_TOKEN=t\nSB_PROJECT_REF=t\n`);
   fs.copyFileSync(path.join(SCRIPTS, 'db-validate.sh'), path.join(sc, 'db-validate.sh'));
   if (gercekBaseline) fs.copyFileSync(path.join(SCRIPTS, 'db-build-baseline.sh'), path.join(sc, 'db-build-baseline.sh'));
   else fs.writeFileSync(path.join(sc, 'db-build-baseline.sh'), STUB_BASELINE);

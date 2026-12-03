@@ -14,10 +14,10 @@ GT_FILE="${SCRIPT_DIR}/../supabase/migrations/99999999999999_ground_truth.sql"
 
 if [[ -f "$ENV_FILE" ]]; then
   SB_MGMT_TOKEN=$(grep -E "^SB_MGMT_TOKEN=" "$ENV_FILE" | cut -d= -f2- | tr -d '"' | tr -d "'")
-  SB_PROJECT_REF=$(grep -E "^SB_PROJECT_REF=" "$ENV_FILE" | cut -d= -f2- | tr -d '"' | tr -d "'")
+  SB_PROJECT_REF=$(grep -E "^SB_PROJECT_REF=" "$ENV_FILE" | cut -d= -f2- | tr -d '"' | tr -d "'") || true
 fi
 : "${SB_MGMT_TOKEN:?SB_MGMT_TOKEN missing}"
-: "${SB_PROJECT_REF:=zqnexqbdfvbhlxzelzju}"
+: "${SB_PROJECT_REF:?SB_PROJECT_REF missing — .env dosyasını kontrol et}"
 
 API="https://api.supabase.com/v1/projects/${SB_PROJECT_REF}/database/query"
 mgt_query() {
