@@ -10,30 +10,42 @@ const { spawnSync } = require('node:child_process');
 
 const SCRIPTS = path.join(__dirname, '..', '..', 'scripts');
 
-for (const script of ['refresh_lsp_schema.sh', 'db-build-baseline.sh']) {
-  test(`${script}: stops before any API call when SB_PROJECT_REF is unset`, t => {
+const ENV_WITHOUT_REF = 'SB_MGMT_TOKEN=t\nLOCAL_LSP_URL=postgres://u:p@h:1/db\n';
+const CASES = [
+  { script: 'refresh_lsp_schema.sh' },
+  { script: 'db-build-baseline.sh' },
+  { script: 'ground-truth-audit.sh' }, // reads .env with grep under pipefail
+  { script: 'ground-truth-audit.sh', noEnvFile: true },
+  { script: 'kabul-db/build.sh' }, // sources $EGESUT_REPO/.env: must point at the temp dir
+];
+
+for (const { script, noEnvFile } of CASES) {
+  const label = noEnvFile ? `${script} (no .env)` : script;
+  test(`${label}: stops before any API call when SB_PROJECT_REF is unset`, t => {
     const root = fs.mkdtempSync(path.join(process.env.TMPDIR || os.homedir(), 'sbref-test-'));
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     const [bin, copies] = ['bin', 'scripts'].map(d => path.join(root, d));
-    for (const dir of [bin, copies, path.join(root, '.cache')]) fs.mkdirSync(dir);
+    for (const dir of ['bin', '.cache', 'scripts/kabul-db/sql']) fs.mkdirSync(path.join(root, dir), { recursive: true });
     const curlMarker = path.join(root, 'curl-called');
-    for (const name of ['curl', 'psql', 'createdb', 'dropdb', 'pg_dump']) {
-      const body = name === 'curl' ? ': > "$CURL_MARKER"' : ':';
+    const stubs = { curl: ': > "$CURL_MARKER"', psql: 'echo 1', createdb: ':', dropdb: ':', pg_dump: ':' };
+    for (const [name, body] of Object.entries(stubs)) {
       fs.writeFileSync(path.join(bin, name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
     }
-    fs.writeFileSync(path.join(root, '.env'), 'SB_MGMT_TOKEN=t\nLOCAL_LSP_URL=postgres://u:p@h:1/db\n');
+    if (!noEnvFile) fs.writeFileSync(path.join(root, '.env'), ENV_WITHOUT_REF);
+    fs.writeFileSync(path.join(copies, 'kabul-db', 'sql', 'gen_ddl.sql'), 'select 1;\n');
     fs.copyFileSync(path.join(SCRIPTS, script), path.join(copies, script));
-    const env = {
-      ...process.env, PATH: `${bin}:${process.env.PATH}`, HOME: root,
-      TMPDIR: root, SS_TMP_ROOT: root, CURL_MARKER: curlMarker,
-    };
-    for (const name of ['SB_PROJECT_REF', 'BASH_ENV', 'EGESUT_AYNA_KILITLI']) delete env[name];
+    const env = { ...process.env };
+    for (const name of ['SB_PROJECT_REF', 'SB_MGMT_TOKEN', 'BASH_ENV', 'EGESUT_AYNA_KILITLI', 'KABUL_OFFLINE']) delete env[name];
+    Object.assign(env, {
+      PATH: `${bin}:${process.env.PATH}`, HOME: root, TMPDIR: root, SS_TMP_ROOT: root, CURL_MARKER: curlMarker,
+      EGESUT_REPO: root, KABUL_WORK: path.join(root, 'work'), ...(noEnvFile && { SB_MGMT_TOKEN: 't' }),
+    });
 
     const run = spawnSync('bash', [path.join(copies, script)], { encoding: 'utf8', timeout: 60000, env });
 
     assert.ok(!fs.existsSync(curlMarker), 'curl was called');
     assert.ok(run.status > 0, `expected non-zero exit, got ${run.status}`);
-    // The guard's own message, not `set -u`: a guard swallowed by a neighbour's quote must fail here.
+    // The guard's own message, not `set -u`: a guard swallowed by a neighbouring quote must fail here.
     assert.ok(run.stderr.includes('SB_PROJECT_REF missing'), 'stderr lacks the SB_PROJECT_REF guard message');
   });
 }

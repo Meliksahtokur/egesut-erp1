@@ -48,7 +48,8 @@ live(){  # stdin: SQL → stdout: JSON dizi; API hata mesajında 1 döner
 if [[ "$OFFLINE" != 1 ]]; then
   set -a; source "$REPO/.env"; set +a
   [[ -n "${SB_MGMT_TOKEN:-}" ]] || die "SB_MGMT_TOKEN .env'de yok"
-  API="https://api.supabase.com/v1/projects/${SB_PROJECT_REF:-zqnexqbdfvbhlxzelzju}/database/query"
+  : "${SB_PROJECT_REF:?SB_PROJECT_REF missing — .env dosyasını kontrol et}"
+  API="https://api.supabase.com/v1/projects/${SB_PROJECT_REF}/database/query"
   NEW="$CACHE/.new"; rm -rf "$NEW"; mkdir -p "$NEW"
   log "canlı katalog çekiliyor (DDL)"
   live < "$K/sql/gen_ddl.sql" | jq '.[0].ddl' > "$NEW/ddl.json"
