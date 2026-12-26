@@ -143,8 +143,8 @@ test('UB1 apiOvsyncTren: sunucu reddi (ok:false) → throw, e.data korunur', asy
 test('UB1 index.html: ovsync-tren.js ui.js’ten önce, aynı damga, tek ?v=', () => {
   const srcs = [...htmlKaynagi.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   const yerel = srcs.map((s) => s.split('?')[0]);
-  const tren = srcs.indexOf('js/ovsync-tren.js?v=20261110-2');
-  assert.ok(tren >= 0, 'js/ovsync-tren.js etiketi mevcut damgayla (20261110-2) yok');
+  const tren = srcs.indexOf('js/ovsync-tren.js?v=20261226-1');
+  assert.ok(tren >= 0, 'js/ovsync-tren.js etiketi mevcut damgayla (20261226-1) yok');
   const ui = yerel.indexOf('js/ui.js');
   assert.ok(ui >= 0, 'js/ui.js etiketi yok');
   assert.ok(tren < ui, 'ovsync-tren.js ui.js’ten ÖNCE yüklenmeli');
@@ -154,9 +154,9 @@ test('UB1 index.html: ovsync-tren.js ui.js’ten önce, aynı damga, tek ?v=', (
   assert.ok(deg >= 0 && app > deg, 'degisiklikler/app etiketleri yok');
   assert.strictEqual(yerel[deg + 1], 'vendor/chart.umd.min.js', 'istatistik bloğu başı kaydı');
   assert.strictEqual(yerel[app - 1], 'js/istatistik/atolye.js', 'istatistik bloğu sonu kaydı');
-  // ?v= tek değer kuralı (UB5 toplu bumpı: 20261110-2)
+  // ?v= tek değer kuralı (UB5 toplu bumpı: 20261226-1)
   const damgalar = [...htmlKaynagi.matchAll(/\?v=([0-9]{8}-[0-9]+)/g)].map((m) => m[1]);
-  assert.deepStrictEqual([...new Set(damgalar)], ['20261110-2'], 'karışık damga: ' + [...new Set(damgalar)].join(' / '));
+  assert.deepStrictEqual([...new Set(damgalar)], ['20261226-1'], 'karışık damga: ' + [...new Set(damgalar)].join(' / '));
 });
 
 // ══ Bayrak kapalı → eski yol/html birebir (UB1 yalnız ekler) ══
@@ -806,7 +806,7 @@ test('UB4 K11 sheet bastan_tren_gunu YOK (kural-yok-sayar tarih gösterilmez)', 
 // Desen: UA1 tam modül + ui.js panel yardımcısı tek vm ctx'te (ub3UiCtx kalıbı);
 // damga/F14 salt-kaynak (UB1 markup testi kalıbı).
 const UB5_HTML_KAYNAGI = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
-const UB5_YENI_DAMGA = '20261110-2';
+const UB5_YENI_DAMGA = '20261226-1';
 
 function ub5UiCtx() {
   const loaded = loadBrowserModule('js/ovsync-tren.js', {
@@ -897,7 +897,7 @@ test('UB5 bayrak kapalı: aktif:false + boş satırlar → bölüm yok (panel bi
   );
 });
 
-test('UB5 damga: tüm ?v= + manifest tek adımda 20261110-2', () => {
+test('UB5 damga: tüm ?v= + manifest tek adımda 20261226-1', () => {
   const damgalar = [...UB5_HTML_KAYNAGI.matchAll(/\?v=([0-9]{8}-[0-9]+)/g)].map((m) => m[1]);
   assert.ok(damgalar.length >= 36, 'dosyada ?v= sayısı en az 36 olmalı, bulunan: ' + damgalar.length);
   assert.deepStrictEqual([...new Set(damgalar)], [UB5_YENI_DAMGA], 'karışık damga: ' + [...new Set(damgalar)].join(' / '));
