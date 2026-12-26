@@ -4277,16 +4277,17 @@ function taskAddFormSifirla(){
  * Son bir yıl içinde, belirtilen aşıyla aynı aşı ya da en az bir ortak hastalık kapsamına giren bir aşılama kaydı varsa uyarı bilgisi döndürür.
  * @param {string|number} hayvanId - Kontrol edilecek hayvanın kimliği.
  * @param {string|number} vaccineId - Karşılaştırma yapılacak aşının kimliği.
- * @returns {Object|null} Tekrar uyarısı varsa {tarih, ad} şeklinde bilgi, yoksa null.
+ * History is read from IDB: pullTables writes only IDB, never app state.
+ * @returns {Promise<Object|null>} Tekrar uyarısı varsa {tarih, ad} şeklinde bilgi, yoksa null.
  */
-function _asiTekrarUyariBilgisi(hayvanId, vaccineId){
+async function _asiTekrarUyariBilgisi(hayvanId, vaccineId){
   const sinir=new Date(); sinir.setDate(sinir.getDate()-365);
   const isoSinir=sinir.toISOString().slice(0,10);
-  const logs=(getState('vaccination_log')||[]).filter(l=>l.animal_id===hayvanId&&l.vaccination_date&&l.vaccination_date>=isoSinir);
+  const logs=await getData('vaccination_log', l=>l.animal_id===hayvanId&&l.vaccination_date&&l.vaccination_date>=isoSinir);
   if(!logs.length) return null;
-  const vd=getState('vaccine_diseases')||[];
+  const vd=await getData('vaccine_diseases');
   const myDis=new Set(vd.filter(x=>x.vaccine_id===vaccineId).map(x=>x.disease_id));
-  const vaxlar=getState('vaccines')||[];
+  const vaxlar=await getData('vaccines');
   for(const l of logs.sort((a,b)=>(b.vaccination_date||'').localeCompare(a.vaccination_date||''))){
     const ad=(vaxlar.find(v=>v.id===l.vaccine_id)||{}).name||'aşı';
     if(l.vaccine_id===vaccineId) return { tarih:l.vaccination_date, ad };
@@ -4338,11 +4339,22 @@ async function submitTaskAdd(btn) {
       }
       if (cakisan.length) { toast('⚠️ Bu tarih için zaten planlı: ' + cakisan.join(', '), true); return; }
       // Tekrar uyarısı: 1 yıl içinde aynı hastalığı kapsayan aşı (marka bağımsız) — engel değil
-      await pullTables(['vaccination_log','vaccine_diseases']).catch(()=>{});
-      const uyariSatirlari = items.map(it => {
-        const u = _asiTekrarUyariBilgisi(hayvan.id, it.vaccine_id);
-        return u ? `• ${it.name}: bu hayvan ${fmtTarih(u.tarih)} tarihinde "${u.ad}" olmuş` : null;
-      }).filter(Boolean);
+      // A failed load must not look like "no earlier vaccine": only a fully successful pull counts as checked.
+      const gecmisTablolari = ['vaccination_log','vaccine_diseases'];
+      const cekim = await pullTables(gecmisTablolari).catch(()=>null);
+      let gecmisOkundu = gecmisTablolari.every(t => cekim?.ok?.includes(t));
+      let uyariSatirlari = [];
+      try {
+        uyariSatirlari = (await Promise.all(items.map(async it => {
+          const u = await _asiTekrarUyariBilgisi(hayvan.id, it.vaccine_id);
+          return u ? `• ${it.name}: bu hayvan ${fmtTarih(u.tarih)} tarihinde "${u.ad}" olmuş` : null;
+        }))).filter(Boolean);
+      } catch (e) {
+        console.warn('vaccine history read failed:', e);
+        gecmisOkundu = false;
+      }
+      const tekrarVar = uyariSatirlari.length > 0;
+      if (!gecmisOkundu) uyariSatirlari.push('⚠️ Aşı geçmişi kontrol edilemedi: bu hayvana aynı aşı daha önce yapılmış olabilir.');
       /**
        * Aşı görevi oluşturma işlemini gerçekleştirir. Tek bir aşı için 'asi_gorev_planla' veya birden fazla aşı için 'asi_toplu_planla' RPC çağrısı yapar, stok hareketlerini günceller ve kullanıcıya bildirim gösterir.
        * @returns {Promise<void>} İşlem tamamlandığında veya hata durumunda çağrılan Promise.
@@ -4365,7 +4377,8 @@ async function submitTaskAdd(btn) {
         loadDash();
       };
       if (uyariSatirlari.length) {
-        openConfirm('⚠️ Tekrar aşı uyarısı', uyariSatirlari.join('\n') + '\n\nYine de kaydetmek istiyor musunuz?', olustur);
+        openConfirm(tekrarVar ? '⚠️ Tekrar aşı uyarısı' : '⚠️ Aşı geçmişi kontrol edilemedi', uyariSatirlari.join('\n') + '\n\nYine de kaydetmek istiyor musunuz?',
+          () => olustur().catch(e => toast(getUserMessage(e), true)));
         return;
       }
       await olustur();

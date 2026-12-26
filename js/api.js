@@ -741,7 +741,11 @@ async function _pullTablesNow(tables = []) {
        * @returns {Array} vaccine_diseases tablosundaki tüm kayıtlardan oluşan dizi.
        * @tablo vaccine_diseases (select)
        */
-      vaccine_diseases: () => db.from('vaccine_diseases').select('*'),
+      // Composite primary key (vaccine_id, disease_id), no id column: the IDB store uses keyPath 'id',
+      // so without a synthetic id every put throws and the disease map is never stored.
+      vaccine_diseases: () => db.from('vaccine_diseases').select('*').then(r => ({
+        ...r, data: r.data?.map(x => ({ ...x, id: `${x.vaccine_id}:${x.disease_id}` })),
+      })),
       /**
        * 'vaccine_protocol_steps' tablosundan tüm kayıtları seçer ve döndürür.
        * @returns {Array} vaccine_protocol_steps tablosundaki tüm kayıtlardan oluşan dizi.
